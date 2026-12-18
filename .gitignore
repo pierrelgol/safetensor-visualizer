@@ -1,0 +1,8 @@
+.zig-cache/
+zig-out/
+zig-pkg/
+build/
+.DS_Store
+
+# Release packaging artifacts (zips land at repo root)
+*.zip

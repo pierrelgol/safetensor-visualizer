@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26272E"/>
+      <stop offset="1" stop-color="#141519"/>
+    </linearGradient>
+    <!-- flat-top hexagon, center (128,128), half-width 96, half-height 83.14,
+         corners softened with an 8px cut -->
+    <clipPath id="hex">
+      <path d="M88 44.86 L168 44.86 Q176 44.86 180 51.79 L220 121.07
+               Q224 128 220 134.93 L180 204.21 Q176 211.14 168 211.14
+               L88 211.14 Q80 211.14 76 204.21 L36 134.93
+               Q32 128 36 121.07 L76 51.79 Q80 44.86 88 44.86 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <!-- tensor stack: five role-colored slices of the hexagon, embed -> head -->
+  <g clip-path="url(#hex)">
+    <rect x="24" y="44.86"  width="208" height="29.26" fill="#A88CFA"/>
+    <rect x="24" y="79.12"  width="208" height="29.26" fill="#61A6FA"/>
+    <rect x="24" y="113.37" width="208" height="29.26" fill="#4DD499"/>
+    <rect x="24" y="147.63" width="208" height="29.26" fill="#FABF4D"/>
+    <rect x="24" y="181.88" width="208" height="29.26" fill="#F5739E"/>
+  </g>
+</svg>

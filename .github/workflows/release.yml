@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Build app bundle and CLI
+        run: ./macos/build_app.sh
+
+      - name: Package app zip
+        run: |
+          cd build
+          zip -r SafetensorVisualizer-macos-arm64.zip SafetensorVisualizer.app
+          mv SafetensorVisualizer-macos-arm64.zip "$GITHUB_WORKSPACE/"
+
+      - name: Package CLI zip
+        run: |
+          pkg=$(mktemp -d)
+          cp zig-out/bin/stv "$pkg/"
+          codesign --force --sign - "$pkg/stv"
+          printf '%s\n' \
+            'stv - Safetensor Visualizer CLI (macOS arm64)' \
+            '' \
+            'Usage: stv <huggingface-url> [-o out.json]' \
+            '' \
+            'Prints the tensor-structure JSON to stdout, or writes it to the' \
+            'file given with -o.' \
+            '' \
+            'Examples:' \
+            '  stv https://huggingface.co/org/model' \
+            '  stv https://huggingface.co/org/model -o out.json' \
+            '' \
+            'If macOS refuses to run the binary after downloading, clear the' \
+            'quarantine attribute: xattr -dr com.apple.quarantine stv' \
+            > "$pkg/README.txt"
+          cd "$pkg"
+          zip stv-macos-arm64.zip stv README.txt
+          mv stv-macos-arm64.zip "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          rm -rf "$pkg"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            SafetensorVisualizer-macos-arm64.zip \
+            stv-macos-arm64.zip \
+            --generate-notes \
+            --title "${{ github.ref_name }}"
+
+      - name: Clean up zips
+        if: always()
+        run: rm -f SafetensorVisualizer-macos-arm64.zip stv-macos-arm64.zip

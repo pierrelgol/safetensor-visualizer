@@ -1,0 +1,22 @@
+.{
+    .name = .safetensor_visualizer,
+    .version = "0.1.0",
+    .fingerprint = 0x7b3db23845ac7446,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .dusty = .{
+            .url = "git+https://github.com/lalinsky/dusty?ref=v0.6.0#ac5e6c0",
+            .hash = "dusty-0.6.0-Qdw7RoODJwBn5ukzPr8vz8WuFiUCiafCZCOLQIkVI4Iy",
+            .lazy = false,
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "macos",
+        "LICENSE",
+        "README.md",
+        "install.sh",
+    },
+}

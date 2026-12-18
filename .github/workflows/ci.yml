@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Verify Zig version
+        run: zig version
+
+      - name: Build (CLI + dylib)
+        run: zig build
+
+      - name: Unit tests
+        run: zig build test
+
+      - name: Format check
+        run: zig fmt --check build.zig src
+
+      - name: Build macOS app bundle
+        run: ./macos/build_app.sh
