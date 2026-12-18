@@ -57,6 +57,8 @@ Click the menu bar icon, paste a link such as
 row to collapse or expand it, right-click to copy its path, type in the search
 field to filter (Tab / Shift-Tab step through matches), and use the pin button
 to load the model on launch. The collapse menu folds the tree to a fixed depth.
+Left-click the menu bar icon to toggle the popover; right-click it for the
+Quit menu (Cmd-Q also quits).
 
 ```
 Qwen3-30B-A3B  30.53B params · 18867 tensors · 16 shards · BF16
@@ -98,6 +100,9 @@ Screenshot automation is driven by environment variables (launch arguments
 would make macOS treat the run as "open file" and suppress windows):
 `STV_TEST_WINDOW=1` shows a regular window, `STV_TEST_POPOVER=1` the popover,
 `STV_TEST_URL` loads a model on appear, `STV_TEST_SCREENSHOT` captures and exits.
+`STV_TEST_CLICKS=1` logs the icon's screen frame and every click routed to it
+(to /tmp/stv-clicks.log) for synthetic-event testing, and `STV_TEST_CMDQ=1`
+routes a synthetic Cmd+Q through the main menu.
 
 `macos/Wrappers.swift` exists because the Command Line Tools SDK ships no
 Swift macro plugins, so plain `swiftc` cannot expand `@State`; its typealiases

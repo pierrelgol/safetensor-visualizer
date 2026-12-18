@@ -45,7 +45,12 @@ if [ -d "/Applications/$APP" ]; then
         read -r -p "==> /Applications/$APP already exists. Overwrite? [y/N] " answer < /dev/tty || true
     fi
     case "$answer" in
-        [yY]|[yY][eE][sS]) rm -rf "/Applications/$APP" ;;
+        [yY]|[yY][eE][sS])
+            # Quit a running instance before replacing its bundle.
+            osascript -e 'if application "SafetensorVisualizer" is running then tell application "SafetensorVisualizer" to quit' 2>/dev/null || true
+            sleep 1
+            rm -rf "/Applications/$APP"
+            ;;
         *)
             echo "Aborted: /Applications/$APP already exists." >&2
             echo "Re-run in a terminal and answer y to overwrite, or remove it manually." >&2
@@ -60,4 +65,4 @@ cp -R "$tmp/$APP" /Applications/
 echo ""
 echo "Success: SafetensorVisualizer $tag installed."
 echo "Launch:  open /Applications/$APP"
-echo "It lives in your menu bar; quit it from its menu-bar icon."
+echo "Quit:    right-click the menu bar icon and choose Quit (or press Cmd-Q)."

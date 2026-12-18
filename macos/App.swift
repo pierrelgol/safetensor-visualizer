@@ -18,9 +18,20 @@ struct SafetensorVisualizerApp {
         app.run()
     }
 
-    /// Accessory apps get no menu bar, and without an Edit menu there is
-    /// nothing to route Cmd+V/C/X/A/Z to the text field.
+    /// Accessory apps get no menu bar of their own. The app menu routes
+    /// Cmd+Q to terminate (there is no dock icon to quit from), and the Edit
+    /// menu routes Cmd+V/C/X/A/Z to the text field.
     static func makeMainMenu() -> NSMenu {
+        let menu = NSMenu()
+
+        let appMenu = NSMenu(title: "Safetensor Visualizer")
+        appMenu.addItem(withTitle: "Quit SafetensorVisualizer",
+                        action: #selector(NSApplication.terminate(_:)),
+                        keyEquivalent: "q")
+        let appItem = NSMenuItem()
+        appItem.submenu = appMenu
+        menu.addItem(appItem)
+
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
         let redo = edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
@@ -33,7 +44,6 @@ struct SafetensorVisualizerApp {
 
         let editItem = NSMenuItem()
         editItem.submenu = edit
-        let menu = NSMenu()
         menu.addItem(editItem)
         return menu
     }
@@ -79,11 +89,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(
                 systemSymbolName: "circle.hexagongrid.fill",
                 accessibilityDescription: "Safetensor Visualizer")
+            // Left-click toggles the popover; right-click opens the Quit menu.
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.target = self
-            button.action = #selector(togglePopover(_:))
+            button.action = #selector(statusItemClicked(_:))
             button.toolTip = "Safetensor Visualizer"
         }
         statusItem = item
+
+        // Test hook: log the icon's screen frame and every click routed to it,
+        // so click routing can be verified with synthetic mouse events.
+        if env["STV_TEST_CLICKS"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                Self.logClick("launch", frame: self.statusItemFrame())
+            }
+        }
+
+        // Test hook: route a synthetic Cmd+Q through the main menu. If the
+        // Quit item is wired, the app terminates right after logging.
+        if env["STV_TEST_CMDQ"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                Self.logClick("cmdq firing", frame: nil)
+                let event = NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0,
+                    windowNumber: 0, context: nil,
+                    characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: 6)
+                let handled = event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) ?? false } ?? false
+                Self.logClick("cmdq handled=\(handled)", frame: nil)
+            }
+        }
 
         // Test hook: show the popover without a click. The real status item may be
         // hidden by menu-bar managers (e.g. OmniWM Hidden Bar), so anchor to a
@@ -123,6 +157,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let handled = event.map { NSApp.mainMenu?.performKeyEquivalent(with: $0) ?? false } ?? false
         let responder = window?.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
         FileHandle.standardError.write(Data("stv-test: cmd-a-handled=\(handled) first-responder=\(responder)\n".utf8))
+    }
+
+    /// Left-click toggles the popover; right-click shows the menu. The app is
+    /// an accessory with no dock icon, so this menu is the visible way to quit.
+    @objc func statusItemClicked(_ sender: Any?) {
+        let eventType = NSApp.currentEvent?.type
+        if ProcessInfo.processInfo.environment["STV_TEST_CLICKS"] != nil {
+            Self.logClick("click \(String(describing: eventType))", frame: statusItemFrame())
+        }
+        if eventType == .rightMouseUp {
+            showStatusMenu()
+        } else {
+            togglePopover(sender)
+        }
+    }
+
+    func showStatusMenu() {
+        let menu = NSMenu(title: "Safetensor Visualizer")
+        menu.addItem(withTitle: "Quit SafetensorVisualizer",
+                     action: #selector(NSApplication.terminate(_:)),
+                     keyEquivalent: "q")
+        if ProcessInfo.processInfo.environment["STV_TEST_CLICKS"] != nil {
+            Self.logClick("menu", frame: statusItemFrame())
+        }
+        guard let button = statusItem?.button, let window = button.window else { return }
+        let screenFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
+        menu.popUp(positioning: nil,
+                   at: NSPoint(x: screenFrame.minX, y: screenFrame.minY),
+                   in: nil)
+    }
+
+    /// The status item button's frame in screen coordinates (nil when the icon
+    /// is not currently visible, e.g. hidden by a menu-bar manager).
+    func statusItemFrame() -> NSRect? {
+        guard let button = statusItem?.button, let window = button.window else { return nil }
+        return window.convertToScreen(button.convert(button.bounds, to: nil))
+    }
+
+    static func logClick(_ what: String, frame: NSRect?) {
+        let line = "stv-click: \(what) frame=\(frame.map { String(describing: $0) } ?? "nil")\n"
+        FileHandle.standardError.write(Data(line.utf8))
+        let url = URL(fileURLWithPath: "/tmp/stv-clicks.log")
+        var existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        existing += line
+        try? existing.write(to: url, atomically: true, encoding: .utf8)
     }
 
     @objc func togglePopover(_ sender: Any?) {
