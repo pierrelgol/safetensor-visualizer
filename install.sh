@@ -38,10 +38,19 @@ xattr -dr com.apple.quarantine "$tmp/$APP" 2>/dev/null || true
 codesign --force --deep --sign - "$tmp/$APP"
 
 if [ -d "/Applications/$APP" ]; then
-    read -r -p "==> /Applications/$APP already exists. Overwrite? [y/N] " answer
+    # Read the confirmation from the terminal, not stdin: under "curl | bash"
+    # stdin is the script pipe, so a plain read would hit EOF and abort.
+    answer=""
+    if { true < /dev/tty; } 2>/dev/null; then
+        read -r -p "==> /Applications/$APP already exists. Overwrite? [y/N] " answer < /dev/tty || true
+    fi
     case "$answer" in
         [yY]|[yY][eE][sS]) rm -rf "/Applications/$APP" ;;
-        *) echo "Aborted."; exit 1 ;;
+        *)
+            echo "Aborted: /Applications/$APP already exists." >&2
+            echo "Re-run in a terminal and answer y to overwrite, or remove it manually." >&2
+            exit 1
+            ;;
     esac
 fi
 
