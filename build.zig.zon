@@ -5,7 +5,7 @@
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .dusty = .{
-            .url = "git+https://github.com/lalinsky/dusty?ref=v0.6.0#ac5e6c0",
+            .url = "git+https://github.com/lalinsky/dusty#ac5e6c0ab15fee31f66b81dd3c295c889d5a3466",
             .hash = "dusty-0.6.0-Qdw7RoODJwBn5ukzPr8vz8WuFiUCiafCZCOLQIkVI4Iy",
             .lazy = false,
         },
